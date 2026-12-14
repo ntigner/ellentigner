@@ -15,6 +15,8 @@
   --cream:#f8f1e4; --paper:#fffaf1; --kraft2:#efe2cc;
   --ink:#3b2a20; --ink2:#6a5446; --line:#e6d6bd;
   --red:#e2483d; --orange:#f08a2a; --yellow:#f4b93a; --green:#4fa86a; --blue:#3a83c8; --purple:#8a5bc2;
+  --red-orange:#ec6632; --yellow-orange:#f5a12f; --yellow-green:#a5c046; --blue-green:#2e9e98;
+  --blue-violet:#5d6cc8; --red-violet:#c04e8e; --brown:#8a5a33;
   --serif:"Fraunces",Georgia,serif; --sans:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
@@ -66,7 +68,7 @@ textarea::placeholder{text-transform:none}
 .tiles{display:flex;flex-wrap:wrap;gap:6px}
 .tile{position:relative;width:46px;height:56px;border-radius:9px;border:0;cursor:pointer;background:var(--c);color:#fff;font:800 26px/1 var(--serif);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);transition:transform .12s,opacity .2s;text-shadow:0 1px 0 rgba(0,0,0,.2)}
 .tile:hover{transform:translateY(-2px)}
-.tile.yellow{color:var(--ink);text-shadow:none}
+.tile.light{color:var(--ink);text-shadow:none}
 .tile.glitter{background:
   radial-gradient(circle at 20% 25%,rgba(255,255,255,.95) 0 1.4px,transparent 2px),
   radial-gradient(circle at 70% 15%,rgba(255,255,255,.8) 0 1px,transparent 1.6px),
@@ -119,7 +121,7 @@ textarea::placeholder{text-transform:none}
   .p-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .pg{break-inside:avoid;border:2px solid #000;border-radius:8px;overflow:hidden}
   .pg-h{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--c);color:#fff;font:800 13pt var(--serif)}
-  .pg-h.yellow{color:#000}
+  .pg-h.light{color:#000}
   .pg-h .gl{font:800 8.5pt var(--sans);letter-spacing:.06em;background:#fff;color:#000;border-radius:99px;padding:2px 8px}
   .pg-h .n{margin-left:auto;font:800 10pt var(--sans)}
   .pg-b{padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px 16px}
@@ -130,13 +132,14 @@ textarea::placeholder{text-transform:none}
   .pn{break-inside:avoid;display:grid;grid-template-columns:24px 170px 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px dashed #999}
   .pn .bx{width:20px;height:20px}
   .pn .nm{font:800 13pt/1.15 var(--serif);word-break:break-word}
+  .pn .nm.long{font-size:10.5pt}
   .pn .nm small{display:block;font:700 8.5pt var(--sans);margin-top:2px}
   .pn .gt{display:inline-block;font:800 8pt var(--sans);border:1.5px solid #000;border-radius:99px;padding:0 6px;margin-right:4px}
   .pl{display:flex;flex-wrap:wrap;gap:5px}
   .pl span{display:inline-flex;flex-direction:column;align-items:center;min-width:34px;border:1.5px solid #000;border-radius:5px;overflow:hidden;background:#fff}
   .pl span::before{content:"";display:block;width:100%;height:7px;background:var(--c)}
   .pl b{font:800 15pt/1.15 var(--serif)}
-  .pl i{font:700 6.5pt/1.3 var(--sans);font-style:normal;text-transform:uppercase;padding:0 3px 1px}
+  .pl i{font:700 6.5pt/1.3 var(--sans);text-align:center;font-style:normal;text-transform:uppercase;padding:0 3px 1px}
   .pl span.g{border-style:dashed}
 }
 </style>
@@ -199,10 +202,31 @@ textarea::placeholder{text-transform:none}
 
 <script>
 (()=>{
-const COLORS=[
- {id:'red',label:'Red'},{id:'orange',label:'Orange'},{id:'yellow',label:'Yellow'},
- {id:'green',label:'Green'},{id:'blue',label:'Blue'},{id:'purple',label:'Purple'}
+/* Every name is one rainbow, red to finish, never repeating:
+   1-6 letters: the first N of red, orange, yellow, green, blue, purple
+   7 letters:   all six + brown
+   8+ letters:  ends on brown, with in-between shades added left to right
+                (red-orange first, then yellow-orange, ...). */
+const C=(id,label,light)=>({id,label,light:!!light});
+const COLORS=[ // full order, also the order of the "By color" list
+ C('red','Red'),C('red-orange','Red-Orange'),C('orange','Orange'),C('yellow-orange','Yellow-Orange',1),
+ C('yellow','Yellow',1),C('yellow-green','Yellow-Green',1),C('green','Green'),C('blue-green','Blue-Green'),
+ C('blue','Blue'),C('blue-violet','Blue-Violet'),C('purple','Purple'),C('red-violet','Red-Violet'),C('brown','Brown')
 ];
+const byId=Object.fromEntries(COLORS.map(c=>[c.id,c]));
+const BASE=['red','orange','yellow','green','blue','purple'];
+const INSERTS=['red-orange','yellow-orange','yellow-green','blue-green','blue-violet','red-violet'];
+function colorsFor(n){
+ if(n<=6) return BASE.slice(0,n).map(id=>byId[id]);
+ const k=Math.min(n-7,INSERTS.length);
+ const use=new Set([...BASE,...INSERTS.slice(0,k)]);
+ let seq=COLORS.filter(c=>use.has(c.id)&&c.id!=='brown');
+ // 14+ letters (very rare): run the full 12-shade rainbow again, still ending on brown
+ const out=[];
+ for(let i=0;i<n-1;i++) out.push(seq[i%seq.length]);
+ out.push(byId.brown);
+ return out;
+}
 const KEY='dodadaisy-letters-v1';
 const $=id=>document.getElementById(id);
 const ta=$('names');
@@ -222,13 +246,10 @@ function parse(){
   seen[name]=(seen[name]||0)+1;
   const key=name+'#'+seen[name];
   const glitter=star||!!state.glitter[key];
-  let ci=0;
-  const letters=[];
-  [...name].forEach((ch,i)=>{
-   if(!/\p{L}|\p{N}/u.test(ch)) return; // spaces, hyphens, apostrophes: no crayon, no color step
-   letters.push({ch,color:COLORS[ci%6],id:key+':'+i,glitter,key,name});
-   ci++;
-  });
+  // spaces, hyphens, apostrophes: no crayon, no color step
+  const chars=[...name].map((ch,i)=>({ch,i})).filter(o=>/\p{L}|\p{N}/u.test(o.ch));
+  const cols=colorsFor(chars.length);
+  const letters=chars.map((o,j)=>({ch:o.ch,color:cols[j],id:key+':'+o.i,glitter,key,name}));
   return {key,name,glitter,letters,dup:seen[name]};
  }).filter(Boolean);
 }
@@ -250,7 +271,7 @@ function tile(ls,count){
  const all=doneN===ls.length;
  const l=ls[0];
  const lbl=`${l.ch}, ${l.color.label}${l.glitter?' glitter':''}`+(count?`, ${doneN} of ${ls.length} done`:'');
- const b=el('button',{type:'button',class:`tile ${l.color.id}${l.glitter?' glitter':''}${all?' done':''}`,
+ const b=el('button',{type:'button',class:`tile ${l.color.id}${l.color.light?' light':''}${l.glitter?' glitter':''}${all?' done':''}`,
   style:`--c:var(--${l.color.id})`,'aria-pressed':String(all),'aria-label':lbl,title:lbl,
   onclick:()=>{
    // grouped tile: check off the next undone one; if all done, uncheck all
@@ -355,7 +376,7 @@ function renderPrint(entries,total){
  const grid=el('div',{class:'p-groups'});
  groupByColor(entries).forEach(g=>{
   grid.append(el('div',{class:'pg',style:`--c:var(--${g.color.id})`},
-   el('div',{class:'pg-h '+g.color.id},g.color.label.toUpperCase(),g.glitter?el('span',{class:'gl'},'✨ GLITTER'):null,
+   el('div',{class:'pg-h'+(g.color.light?' light':'')},g.color.label.toUpperCase(),g.glitter?el('span',{class:'gl'},'✨ GLITTER'):null,
     el('span',{class:'n'},String(g.items.length))),
    el('div',{class:'pg-b'},g.letters.map(ls=>el('span',{class:'pc'},
     el('b',{},ls[0].ch),ls.length>1?el('i',{},'×'+ls.length):null,ls.map(box))))
@@ -367,8 +388,8 @@ function renderPrint(entries,total){
   el('p',{class:'p-tip'},'Check off each name once its crayons are bagged. Dashed outline = glitter.'));
  entries.forEach(e=>{
   p.append(el('div',{class:'pn'},box(),
-   el('div',{class:'nm'},e.name,el('small',{},e.glitter?el('span',{class:'gt'},'✨ GLITTER'):null,pl(e.letters.length))),
-   el('div',{class:'pl'},e.letters.map(l=>el('span',{class:l.glitter?'g':'',style:`--c:var(--${l.color.id})`},el('b',{},l.ch),el('i',{},l.color.label))))
+   el('div',{class:'nm'+(e.name.length>11?' long':'')},e.name,el('small',{},e.glitter?el('span',{class:'gt'},'✨ GLITTER'):null,pl(e.letters.length))),
+   el('div',{class:'pl'},e.letters.map(l=>el('span',{class:l.glitter?'g':'',style:`--c:var(--${l.color.id})`},el('b',{},l.ch),el('i',{},...l.color.label.split('-').flatMap((w,i)=>i?[el('br'),w]:[w])))))
   ));
  });
 }
